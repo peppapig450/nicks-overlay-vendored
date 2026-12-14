@@ -483,7 +483,8 @@ def main(argv: list[str] | None = None) -> int:
     datefmt = "%Y-%m-%dT%H:%M:%S%z"
 
     logging.basicConfig(level=level, format=log_format, datefmt=datefmt)
-    logging.getLogger().addFilter(PhaseFilter())
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(PhaseFilter())
 
     crates: set[Crate] = set()
     pkg_metadata = None
