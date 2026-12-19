@@ -60,6 +60,8 @@ parse_args() {
   local config_file="$1"
   local registry_file="$2"
 
+  local file
+
   for file in config_file registry_file; do
     if [[ ! -r ${!file} ]]; then
       logging::log_error "Missing ${!file}"
@@ -74,6 +76,8 @@ parse_args() {
 check_requirements() {
   local -a required_cmds=(jq gh)
   local -a missing_cmds=()
+
+  local cmd
 
   for cmd in "${required_cmds[@]}"; do
     if ! command -v -- "${cmd}" &> /dev/null; then
@@ -95,6 +99,8 @@ load_all_vendored_tags() {
   local -n _vendored_ref="$1"
   local file="$2"
 
+  local entry
+
   while IFS=$'\n' read -r entry; do
     [[ -n ${entry} ]] && _vendored_ref["${entry}"]=1
   done < <(
@@ -114,6 +120,8 @@ load_all_vendored_tags() {
 get_our_releases() {
   local -n releases_ref="$1"
 
+  local tag_name published_at
+
   while IFS=$'\t' read -r tag_name published_at; do
     [[ -n ${tag_name} ]] && releases_ref["${tag_name}"]="$published_at"
   done < <(
@@ -131,11 +139,13 @@ get_our_releases() {
 sort_releases_by_version() {
   local -a release_list=("$@")
 
+  local full
+
   # Extract versions and sort
   printf "%s\n" "${release_list[@]}" | while read -r full; do
     # Extract the version as the last hyphen-separated field
-    version_part="${full##*-}"
-    name="${full%-${version_part}}"
+    local version_part="${full##*-}"
+    local name="${full%-${version_part}}"
 
     local version
     if version="$(utils::extract_version "${version_part}" 2> /dev/null)"; then
@@ -158,6 +168,7 @@ prune_package_releases() {
   # Find all releases for this package
   local -a package_releases=() vendored_releases=() preemptive_releases=()
   local release_pattern="${name}-"
+  local release_tag
 
   for release_tag in "${!all_releases_ref[@]}"; do
     if [[ ${release_tag} == ${release_pattern}* ]]; then
@@ -233,6 +244,8 @@ prune_releases() {
   local vendored_ref="$2"
   local all_releases_ref="$3"
 
+  local name repo vcs subdir preemptive_count lang
+
   while IFS=$'\t' read -r name repo vcs subdir preemptive_count lang; do
     [[ -z ${name} || -z ${repo} || -z ${vcs} || -z ${lang} ]] && {
       logging::log_warn "Skipping incomplete line: ${name} | ${repo} | ${vcs} | ${lang}"
@@ -264,7 +277,9 @@ prune_releases() {
 
 # Entry point
 main() {
-  # Parse and validate args
+  local config_args config_file registry_file
+
+  # Parse and validate arg
   config_args="$(parse_args "$@")"
   read -r config_file registry_file <<< "${config_args}"
 

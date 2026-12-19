@@ -105,6 +105,8 @@ load_all_vendored_tags() {
   local -n vendored_ref="$1"
   local file="$2"
 
+  local entry
+
   # Keys are stored as "repo-version:lang" to support multiple vendored versions per repo
   while IFS=$'\n' read -r entry; do
     [[ -n ${entry} ]] && vendored_ref["${entry}"]=1
@@ -133,6 +135,7 @@ get_release_tags() {
     return 1
   fi
 
+  local gql
   # Define the GraphQL document
   gql="$(
     cat <<- 'BASHING_GQL'
@@ -173,7 +176,7 @@ process_module() {
   local -n vendored="${10}"
 
   local -i fetch_count preemptive_added=0
-  local -a raw_entries=() matrix_chunk=()
+  local -a raw_entries=() matrix_chunk=() tags=()
 
   logging::log_info "Checking tags for ${name} (preemptive_count: ${preemptive_count})"
 
@@ -182,6 +185,8 @@ process_module() {
 
   # read remote tags into an array
   mapfile -t tags < <(get_release_tags "${repo}" "${fetch_count}")
+
+  local tag
 
   for tag in "${tags[@]}"; do
     local version
@@ -227,6 +232,7 @@ process_module() {
   done
 
   if ((${#raw_entries[@]})); then
+    local -a matrix_chunk
     # join them with newlines and hand them off to jq in one go
     mapfile -t matrix_chunk < <(
       printf '%s\n' "${raw_entries[@]}" \
@@ -250,6 +256,8 @@ build_matrix() {
   local released_ref="$2"
   local matrix_ref="$3"
   local vendored_ref="$4"
+
+  local name repo vcs subdir preemptive_count build_crates lang
 
   while IFS=$'\t' read -r name repo vcs subdir preemptive_count build_crates lang; do
     [[ -z ${name} || -z ${repo} || -z ${vcs} || -z ${lang} ]] && {
@@ -295,6 +303,7 @@ build_matrix() {
 # Entry point
 main() {
   # Parse and validate args
+  local config_args released_file registry_file
   config_args="$(parse_args "$@")"
   read -r config_file released_file registry_file <<< "${config_args}"
 

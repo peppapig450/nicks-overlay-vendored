@@ -58,6 +58,8 @@ check_dependencies() {
   local -a dependencies=(gh sha256sum sha512sum b2sum)
   local -a missing_dependencies=()
 
+  local dependency
+
   for dependency in "${dependencies[@]}"; do
     if ! command -v -- "$dependency" &> /dev/null; then
       missing_dependencies+=("$dependency")
@@ -72,6 +74,7 @@ check_dependencies() {
 # Validate required environment variables
 check_environment() {
   local -a required_vars=(GITHUB_TOKEN GITHUB_REPOSITORY)
+  local var
 
   for var in "${required_vars[@]}"; do
     if [[ -z ${!var:-} ]]; then
@@ -99,6 +102,8 @@ compute_checksums() {
     ["sha512"]="${tarball_name}.sha512sum"
     ["blake2"]="${tarball_name}.blake2bsum"
   )
+
+  local algo cmd output_file
 
   for algo in "${!_checksums[@]}"; do
     cmd="${commands[${algo}]}"
@@ -230,6 +235,8 @@ create_github_release() {
   local release_tag="${name}-${tag}"
   local title="[${build_type}] ${name} ${tag}"
   local -a files=("${tarball_path}")
+
+  local file
 
   for file in "${_vendor_checksums[@]}"; do
     if [[ -r ${file} ]]; then
